@@ -45,6 +45,7 @@ import net.runelite.api.ItemID;
 import net.runelite.api.Varbits;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -65,7 +66,7 @@ public class MotherlodeProfitPlugin extends Plugin
     private static final Set<Integer> MLM_ORE_TYPES = ImmutableSet.of(ItemID.RUNITE_ORE, ItemID.ADAMANTITE_ORE,
             ItemID.MITHRIL_ORE, ItemID.GOLD_ORE, ItemID.COAL, ItemID.GOLDEN_NUGGET);
 
-    private static final int SACK_LARGE_SIZE = 162;
+    private static final int SACK_LARGE_SIZE = 189;
     private static final int SACK_SIZE = 81;
 
     @Inject
@@ -97,6 +98,7 @@ public class MotherlodeProfitPlugin extends Plugin
     private MotherlodeProfitSession session;
     private boolean shouldUpdateOres;
     private Multiset<Integer> inventorySnapshot;
+    private int inventoryCheckTimeout = 0;
 
 
     @Provides
@@ -134,15 +136,15 @@ public class MotherlodeProfitPlugin extends Plugin
             shouldUpdateOres = curSackSize < lastSackValue;
             if (shouldUpdateOres)
             {
-                // Take a snapshot of the inventory before the new ore is added.
-                ItemContainer itemContainer = client.getItemContainer(InventoryID.INVENTORY);
-                if (itemContainer != null)
-                {
-                    inventorySnapshot = HashMultiset.create();
-                    Arrays.stream(itemContainer.getItems())
-                            .filter(item -> MLM_ORE_TYPES.contains(item.getId()))
-                            .forEach(item -> inventorySnapshot.add(item.getId(), item.getQuantity()));
-                }
+                inventoryCheckTimeout = 5;
+		ItemContainer itemContainer = client.getItemContainer(InventoryID.INVENTORY);
+    		if (itemContainer != null)
+		{
+     			inventorySnapshot = HashMultiset.create();
+     			Arrays.stream(itemContainer.getItems())
+                		.filter(item -> MLM_ORE_TYPES.contains(item.getId()))
+               			.forEach(item -> inventorySnapshot.add(item.getId(), item.getQuantity()));
+    		}
             }
         }
     }
@@ -158,6 +160,21 @@ public class MotherlodeProfitPlugin extends Plugin
         {
             // Prevent code from running while logged out.
             inMlm = false;
+        }
+    }
+
+    @Subscribe
+    public void onGameTick(GameTick event)
+    {
+        if (inventoryCheckTimeout > 0)
+        {
+            inventoryCheckTimeout--;
+
+            if (inventoryCheckTimeout == 0)
+            {
+                shouldUpdateOres = false;
+                inventorySnapshot = null;
+            }
         }
     }
 
@@ -181,9 +198,13 @@ public class MotherlodeProfitPlugin extends Plugin
         Multiset<Integer> delta = Multisets.difference(current, inventorySnapshot);
 
         // Update the session
-        delta.forEachEntry(session::updateOreFound);
-        inventorySnapshot = null;
-        shouldUpdateOres = false;
+        if (!delta.isEmpty())
+        {
+            delta.forEachEntry(session::updateOreFound);
+            inventorySnapshot = null;
+            shouldUpdateOres = false;
+            inventoryCheckTimeout = 0;
+        }
     }
 
 
