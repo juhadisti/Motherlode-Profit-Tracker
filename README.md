@@ -1,6 +1,6 @@
-# Motherlode Profit Tracker
+# Motherlode Profit Tracker Fixed
 
-Motherlode Profit Tracker is a plugin for [Runelite](https://runelite.net/) that allows you to track your profits while mining at the Motherlode Mine in [Old School RuneScape](https://oldschool.runescape.com/). It provides a convenient overlay that displays real-time profit information, helping you monitor your earnings effortlessly.
+Motherlode Profit Tracker Fixed (fixes the first inventory not tracked bug) is a plugin modified from original Motherlode Profit Tracker plugin by Smeety for [Runelite](https://runelite.net/) that allows you to track your profits while mining at the Motherlode Mine in [Old School RuneScape](https://oldschool.runescape.com/). It provides a convenient overlay that displays real-time profit information, helping you monitor your earnings effortlessly.
 
 ## Features
 
@@ -11,6 +11,6 @@ Motherlode Profit Tracker is a plugin for [Runelite](https://runelite.net/) that
 
 ## Feedback and Contributions
 
-If you have any feedback, suggestions, or bug reports, please feel free to create an issue or submit a pull request on the [GitHub repository](https://github.com/your-username/motherlode-profit-tracker). Contributions are always welcome!
+If you have any feedback, suggestions, or bug reports, please feel free to create an issue or submit a pull request on the [GitHub repository](https://github.com/juhadisti/motherlode-profit-tracker). Contributions are always welcome! Original plugin made by Smeety (https://github.com/smeety/motherlode-profit-tracker)
 
 ****
