@@ -65,7 +65,7 @@ public class MotherlodeProfitPlugin extends Plugin
     private static final Set<Integer> MLM_ORE_TYPES = ImmutableSet.of(ItemID.RUNITE_ORE, ItemID.ADAMANTITE_ORE,
             ItemID.MITHRIL_ORE, ItemID.GOLD_ORE, ItemID.COAL, ItemID.GOLDEN_NUGGET);
 
-    private static final int SACK_LARGE_SIZE = 162;
+    private static final int SACK_LARGE_SIZE = 189;
     private static final int SACK_SIZE = 81;
 
     @Inject
@@ -134,15 +134,14 @@ public class MotherlodeProfitPlugin extends Plugin
             shouldUpdateOres = curSackSize < lastSackValue;
             if (shouldUpdateOres)
             {
-                // Take a snapshot of the inventory before the new ore is added.
-                ItemContainer itemContainer = client.getItemContainer(InventoryID.INVENTORY);
-                if (itemContainer != null)
-                {
-                    inventorySnapshot = HashMultiset.create();
-                    Arrays.stream(itemContainer.getItems())
-                            .filter(item -> MLM_ORE_TYPES.contains(item.getId()))
-                            .forEach(item -> inventorySnapshot.add(item.getId(), item.getQuantity()));
-                }
+		ItemContainer itemContainer = client.getItemContainer(InventoryID.INVENTORY);
+    		if (itemContainer != null)
+		{
+     			inventorySnapshot = HashMultiset.create();
+     			Arrays.stream(itemContainer.getItems())
+                		.filter(item -> MLM_ORE_TYPES.contains(item.getId()))
+               			.forEach(item -> inventorySnapshot.add(item.getId(), item.getQuantity()));
+    		}
             }
         }
     }
@@ -161,6 +160,7 @@ public class MotherlodeProfitPlugin extends Plugin
         }
     }
 
+
     @Subscribe
     public void onItemContainerChanged(ItemContainerChanged event)
     {
@@ -170,20 +170,31 @@ public class MotherlodeProfitPlugin extends Plugin
         {
             return;
         }
-
+    
         // Build set of current inventory
         Multiset<Integer> current = HashMultiset.create();
         Arrays.stream(container.getItems())
                 .filter(item -> MLM_ORE_TYPES.contains(item.getId()))
                 .forEach(item -> current.add(item.getId(), item.getQuantity()));
-
+    
         // Take the difference
         Multiset<Integer> delta = Multisets.difference(current, inventorySnapshot);
 
         // Update the session
-        delta.forEachEntry(session::updateOreFound);
-        inventorySnapshot = null;
-        shouldUpdateOres = false;
+        if (!delta.isEmpty())
+        {
+            delta.forEachEntry(session::updateOreFound);
+    
+            // Keep tracking the sack withdrawal session
+            inventorySnapshot = HashMultiset.create(current);
+        }
+
+        // Stop tracking when the sack is empty
+        if (curSackSize == 0)
+        {
+            inventorySnapshot = null;
+            shouldUpdateOres = false;
+        }
     }
 
 
