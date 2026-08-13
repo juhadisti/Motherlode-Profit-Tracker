@@ -45,7 +45,6 @@ import net.runelite.api.ItemID;
 import net.runelite.api.Varbits;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
-import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -98,7 +97,6 @@ public class MotherlodeProfitPlugin extends Plugin
     private MotherlodeProfitSession session;
     private boolean shouldUpdateOres;
     private Multiset<Integer> inventorySnapshot;
-    private int inventoryCheckTimeout = 0;
 
 
     @Provides
@@ -136,7 +134,6 @@ public class MotherlodeProfitPlugin extends Plugin
             shouldUpdateOres = curSackSize < lastSackValue;
             if (shouldUpdateOres)
             {
-                inventoryCheckTimeout = 5;
 		ItemContainer itemContainer = client.getItemContainer(InventoryID.INVENTORY);
     		if (itemContainer != null)
 		{
@@ -163,20 +160,6 @@ public class MotherlodeProfitPlugin extends Plugin
         }
     }
 
-    @Subscribe
-    public void onGameTick(GameTick event)
-    {
-        if (inventoryCheckTimeout > 0)
-        {
-            inventoryCheckTimeout--;
-
-            if (inventoryCheckTimeout == 0)
-            {
-                shouldUpdateOres = false;
-                inventorySnapshot = null;
-            }
-        }
-    }
 
     @Subscribe
     public void onItemContainerChanged(ItemContainerChanged event)
@@ -187,13 +170,13 @@ public class MotherlodeProfitPlugin extends Plugin
         {
             return;
         }
-
+    
         // Build set of current inventory
         Multiset<Integer> current = HashMultiset.create();
         Arrays.stream(container.getItems())
                 .filter(item -> MLM_ORE_TYPES.contains(item.getId()))
                 .forEach(item -> current.add(item.getId(), item.getQuantity()));
-
+    
         // Take the difference
         Multiset<Integer> delta = Multisets.difference(current, inventorySnapshot);
 
@@ -201,9 +184,16 @@ public class MotherlodeProfitPlugin extends Plugin
         if (!delta.isEmpty())
         {
             delta.forEachEntry(session::updateOreFound);
+    
+            // Keep tracking the sack withdrawal session
+            inventorySnapshot = HashMultiset.create(current);
+        }
+
+        // Stop tracking when the sack is empty
+        if (curSackSize == 0)
+        {
             inventorySnapshot = null;
             shouldUpdateOres = false;
-            inventoryCheckTimeout = 0;
         }
     }
 
